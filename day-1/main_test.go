@@ -2,29 +2,47 @@ package main
 
 import (
 	"os"
-	"os/exec"
-	"strings"
 	"testing"
 )
 
-func TestDustyShed(t *testing.T) {
-	input, err := os.Open("testdata/example.txt")
+func loadCounts(t *testing.T, file string) map[int]int {
+	t.Helper()
+
+	input, err := os.Open(file)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer input.Close()
+	t.Cleanup(func() {
+		if err := input.Close(); err != nil {
+			t.Errorf("close input: %v", err)
+		}
+	})
 
-	cmd := exec.Command("go", "run", ".")
-	cmd.Stdin = input
-
-	out, err := cmd.CombinedOutput()
+	counts, err := parse(input)
 	if err != nil {
-		t.Fatalf("%v\n%s", err, out)
+		t.Fatalf("parse() unexpected error: %v", err)
 	}
+	return counts
+}
 
-	got := strings.TrimSpace(string(out))
-	want := "186276"
-	if got != want {
-		t.Errorf("got %q, want %q", got, want)
-	}
+func TestDustyShed(t *testing.T) {
+	t.Parallel()
+
+	t.Run("part 1", func(t *testing.T) {
+		t.Parallel()
+
+		counts := loadCounts(t, "testdata/example.txt")
+		if got, want := part1(counts), 186276; got != want {
+			t.Errorf("part1() = %d, want %d", got, want)
+		}
+	})
+
+	t.Run("part 2", func(t *testing.T) {
+		t.Parallel()
+
+		counts := loadCounts(t, "testdata/example.txt")
+		if got, want := part2(counts), 193050; got != want {
+			t.Errorf("part2() = %d, want %d", got, want)
+		}
+	})
 }
